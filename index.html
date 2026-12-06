@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="description" content="Rota Viva: 44 Metros às Cegas — Simulador interativo de segurança no trânsito em 7 fases." />
+  <meta property="og:title" content="Rota Viva: 44 Metros às Cegas" />
+  <meta property="og:description" content="Experimente na prática o tempo de reação, os 44 metros às cegas a 80 km/h e a direção preventiva." />
+  <meta property="og:image" content="capa.jpg" />
+  <title>Rota Viva: 44 Metros às Cegas</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="capa.jpg" />
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121926;
+      --panel-2: #182234;
+      --border: #26344d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --amber: #f59e0b;
+      --cyan: #22d3ee;
+      --green: #10b981;
+      --red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    header.topbar {
+      width: 100%;
+      max-width: 980px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, rgba(34,211,238,0.18), rgba(245,158,11,0.18));
+      border: 1px solid rgba(34,211,238,0.4);
+      color: var(--cyan);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.3px;
+      color: var(--amber);
+    }
+
+    .rank-pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      font-weight: 600;
+    }
+
+    .phase-nav {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      gap: 6px;
+      padding: 8px 12px;
+      overflow-x: auto;
+      background: #0e1420;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .phase-btn {
+      flex: 0 0 auto;
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .phase-btn:hover {
+      border-color: var(--amber);
+      color: var(--text);
+    }
+
+    .phase-btn.active {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .phase-btn.done {
+      border-color: rgba(16, 185, 129, 0.5);
+      color: var(--green);
+    }
+
+    main.stage-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 980px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      max-width: 900px;
+      aspect-ratio: 16 / 9;
+      min-height: 360px;
+      background: #090d14;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 18px 45px rgba(0,0,0,0.55);
+    }
+
+    canvas#gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Overlay telas (Capa, Briefing, Resultado, Calculadora) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 13, 20, 0.92);
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      z-index: 20;
+      overflow-y: auto;
+    }
+
+    .overlay.hidden {
+      display: none !important;
+    }
+
+    .cover-card {
+      max-width: 680px;
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+
+    .cover-img-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: linear-gradient(135deg, #0b1324, #1c1917);
+      overflow: hidden;
+    }
+
+    .cover-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cover-body {
+      padding: 18px 20px;
+    }
+
+    .cover-body p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0b0f17;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 24px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s, filter 0.15s;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border: 1px solid var(--red);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-success {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid var(--green);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* HUD interativo Fase 2 (Celular) */
+    .phone-popup {
+      position: absolute;
+      right: 16px;
+      top: 16px;
+      width: 260px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 2px solid var(--cyan);
+      border-radius: 14px;
+      padding: 12px;
+      z-index: 15;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.65);
+    }
+
+    .phone-popup.hidden {
+      display: none !important;
+    }
+
+    .phone-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .phone-msg {
+      font-size: 13px;
+      color: var(--text);
+      background: #1e293b;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .phone-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Calculadora Fase 6 */
+    .calc-box {
+      max-width: 560px;
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: left;
+    }
+
+    .slider-group {
+      margin: 14px 0;
+    }
+
+    .slider-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .slider-group input[type="range"] {
+      width: 100%;
+      accent-color: var(--amber);
+      cursor: pointer;
+    }
+
+    .calc-result {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin: 14px 0;
+    }
+
+    .calc-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .metric-card {
+      background: #0f1623;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .metric-card span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .metric-card strong {
+      font-size: 20px;
+    }
+
+    /* Controles Touch / Teclado */
+    .controls-bar {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .touch-pad {
+      display: flex;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .ctrl-btn:active {
+      background: var(--amber);
+      color: #0b0f17;
+    }
+
+    .hint-text {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    footer.dev-footer {
+      width: 100%;
+      max-width: 980px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid rgba(38, 52, 77, 0.5);
+      margin-top: auto;
+    }
+
+    footer.dev-footer a {
+      color: var(--cyan);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge"></></span>
+      <span class="brand-title">ROTA VIVA · 44 METROS ÀS CEGAS</span>
+    </div>
+    <div class="rank-pill" id="rankDisplay">Patente: Observador da Via</div>
+  </header>
+
+  <nav class="phase-nav" id="phaseNav">
+    <button class="phase-btn active" data-phase="1" onclick="selectPhase(1)">1. Reta Enganosa</button>
+    <button class="phase-btn" data-phase="2" onclick="selectPhase(2)">2. Só Um Segundo</button>
+    <button class="phase-btn" data-phase="3" onclick="selectPhase(3)">3. Pista Simples</button>
+    <button class="phase-btn" data-phase="4" onclick="selectPhase(4)">4. Chuva e Rota de Fuga</button>
+    <button class="phase-btn" data-phase="5" onclick="selectPhase(5)">5. Desafio 3 Segundos</button>
+    <button class="phase-btn" data-phase="6" onclick="selectPhase(6)">6. Vale a Pressa?</button>
+    <button class="phase-btn" data-phase="7" onclick="selectPhase(7)">7. Teste: "Freia!"</button>
+  </nav>
+
+  <main class="stage-wrap">
+    <div class="canvas-box">
+      <canvas id="gameCanvas" width="900" height="506"></canvas>
+
+      <!-- Pop-up Celular Fase 2 -->
+      <div class="phone-popup hidden" id="phonePopup">
+        <div class="phone-header">
+          <span>📱 NOVA MENSAGEM (80 km/h)</span>
+          <span id="blindCounter" style="color:#ef4444;">0 m às cegas</span>
+        </div>
+        <div class="phone-msg" id="phoneMsgText">"Chega em quantos minutos? Responde rápido!"</div>
+        <div class="phone-actions">
+          <button class="btn-success" onclick="handlePhoneChoice('ignore')">👁️ Ignorar e Olhar Pista (I)</button>
+          <button class="btn-danger" onclick="handlePhoneChoice('read')">📲 Abrir Mensagem (L)</button>
+          <button class="btn-secondary" onclick="handlePhoneChoice('dnd')">🔕 Ativar Modo Direção (R)</button>
+        </div>
+      </div>
+
+      <!-- Overlay Capa / Briefing / Feedback / Calculadora -->
+      <div class="overlay" id="mainOverlay">
+        <div class="cover-card" id="coverCard">
+          <div class="cover-img-wrap">
+            <img src="capa.jpg" alt="Capa Rota Viva: 44 Metros às Cegas" onerror="this.style.display='none'" />
+          </div>
+          <div class="cover-body">
+            <p>
+              No Brasil, uma vida se perde no trânsito a cada 14 minutos. Treine seu reflexo, percepção de distância e tomada de decisão em <strong>7 fases práticas</strong> baseadas em dados reais de segurança viária.
+            </p>
+            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+              <button class="btn-primary" onclick="startPhase(1)">▶ Iniciar Jornada (Fase 1)</button>
+              <button class="btn-secondary" onclick="startPhase(7)">⚡ Ir direto ao Teste "Freia!"</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="touch-pad">
+        <button class="ctrl-btn" id="btnLeft" onmousedown="setKey('ArrowLeft',true)" onmouseup="setKey('ArrowLeft',false)" ontouchstart="setKey('ArrowLeft',true)" ontouchend="setKey('ArrowLeft',false)">⬅️ Esquerda</button>
+        <button class="ctrl-btn" id="btnRight" onmousedown="setKey('ArrowRight',true)" onmouseup="setKey('ArrowRight',false)" ontouchstart="setKey('ArrowRight',true)" ontouchend="setKey('ArrowRight',false)">➡️ Direita</button>
+        <button class="ctrl-btn" id="btnAction" onclick="triggerPrimaryAction()">🛑 Frear / Ação (ESPAÇO)</button>
+      </div>
+      <div class="hint-text" id="hudHint">Use ⬅️ ➡️ para mudar de faixa e ESPAÇO / toque para frear ou agir.</div>
+    </div>
+  </main>
+
+  <footer class="dev-footer">
+    <span>Desenvolvido por <strong>Victor Alves</strong> · Série Trânsito Seguro</span>
+    <span>Funciona 100% Offline (PWA) · <a href="https://github.com/vfalves/rota_viva" target="_blank" rel="noopener">GitHub</a></span>
+  </footer>
+
+  <script>
+    // Registro PWA Offline
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const overlay = document.getElementById('mainOverlay');
+    const phonePopup = document.getElementById('phonePopup');
+    const rankDisplay = document.getElementById('rankDisplay');
+    const hudHint = document.getElementById('hudHint');
+
+    const RANKS = [
+      "Observador da Via",
+      "Condutor Atento",
+      "Guardião da Distância",
+      "Estrategista de Pista",
+      "Piloto Preventivo",
+      "Analista de Risco",
+      "Mestre da Prevenção"
+    ];
+
+    const state = {
+      currentPhase: 1,
+      completed: new Set(),
+      running: false,
+      lastTime: performance.now(),
+      keys: {},
+      roadOffset: 0,
+      sim: {}
+    };
+
+    function updateRank() {
+      const idx = Math.min(state.completed.size, RANKS.length - 1);
+      rankDisplay.textContent = `Patente: ${RANKS[idx]} (${state.completed.size}/7)`;
+      document.querySelectorAll('.phase-btn').forEach(btn => {
+        const p = Number(btn.dataset.phase);
+        btn.classList.toggle('active', p === state.currentPhase);
+        btn.classList.toggle('done', state.completed.has(p));
+      });
+    }
+
+    function setKey(code, val) {
+      state.keys[code] = val;
+    }
+
+    window.addEventListener('keydown', (e) => {
+      state.keys[e.code] = true;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        triggerPrimaryAction();
+      }
+      if (state.currentPhase === 2 && !phonePopup.classList.contains('hidden')) {
+        if (e.code === 'KeyI') handlePhoneChoice('ignore');
+        if (e.code === 'KeyL') handlePhoneChoice('read');
+        if (e.code === 'KeyR') handlePhoneChoice('dnd');
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      state.keys[e.code] = false;
+    });
+
+    canvas.addEventListener('click', () => {
+      if (state.running && [1, 5, 7].includes(state.currentPhase)) {
+        triggerPrimaryAction();
+      }
+    });
+
+    function showOverlay(html) {
+      state.running = false;
+      phonePopup.classList.add('hidden');
+      overlay.innerHTML = html;
+      overlay.classList.remove('hidden');
+    }
+
+    function hideOverlay() {
+      overlay.classList.add('hidden');
+      state.lastTime = performance.now();
+      state.running = true;
+    }
+
+    function selectPhase(p) {
+      state.currentPhase = p;
+      updateRank();
+      openPhaseBriefing(p);
+    }
+
+    function startPhase(p) {
+      state.currentPhase = p;
+      updateRank();
+      initPhase(p);
+    }
+
+    function completePhase(p, title, lesson, nextPhase) {
+      state.completed.add(p);
+      updateRank();
+      const nextBtn = nextPhase <= 7
+        ? `<button class="btn-primary" onclick="startPhase(${nextPhase})">Avançar para Fase ${nextPhase} ➔</button>`
+        : `<button class="btn-primary" onclick="showFinalCertificate()">🏆 Ver Resumo Final</button>`;
+      showOverlay(`
+        <div class="cover-card" style="padding:22px;">
+          <h2 style="color:#10b981; margin-bottom:10px;">✅ ${title}</h2>
+          <p style="color:#f1f5f9; font-size:15px; line-height:1.55; margin-bottom:18px;">${lesson}</p>
+          <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            ${nextBtn}
+            <button class="btn-secondary" onclick="startPhase(${p})">Repetir Fase</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function failPhase(p, title, reason) {
+      showOverlay(`
+        <div class="cover-card" style="padding:22px; border-color:#ef4444;">
+          <h2 style="color:#ef4444; margin-bottom:10px;">⚠️ ${title}</h2>
+          <p style="color:#cbd5e1; font-size:14px; line-height:1.55; margin-bottom:18px;">${reason}</p>
+          <button class="btn-primary" onclick="startPhase(${p})">Tentar Novamente</button>
+        </div>
+      `);
+    }
+
+    function openPhaseBriefing(p) {
+      const briefs = {
+        1: ["Fase 1 — A Reta Enganosa", "Acidentes graves se concentram em trechos retos e de dia, quando a confiança excessiva reduz a atenção. Quando a luz de freio acender à frente, aperte ESPAÇO ou clique rápido!"],
+        2: ["Fase 2 — \"Só Um Segundo\"", "A 80 km/h, 2 segundos olhando o celular equivalem a 44 metros percorridos às cegas. Desvie dos carros e escolha ignorar ou ativar o Modo Direção quando surgirem notificações."],
+        3: ["Fase 3 — Ultrapassagem em Pista Simples", "Na pista simples, um sinistro mata 2,3x mais. Aguarde a faixa tracejada e pista livre no sentido contrário antes de ultrapassar o caminhão lento."],
+        4: ["Fase 4 — Chuva, Fadiga e Rota de Fuga", "Complete 3 ações práticas: 1) Saia do encaixotamento entre caminhões; 2) Recue para manter 6 segundos na chuva; 3) Entre no recuo verde de descanso."],
+        5: ["Fase 5 — Desafio dos 3 Segundos", "Observe o carro da frente passar pela placa na rodovia e toque/aperte ESPAÇO quando achar que seu carro chegou nela (3s no Sol, 6s na Chuva)."],
+        6: ["Fase 6 — Calculadora \"Vale a Pressa?\"", "Ajuste distância e velocidade para descobrir quantos minutos você realmente ganha versus quanto seu risco fatal dispara."],
+        7: ["Fase 7 — Teste de Reação: \"Freia!\"", "Compare sua frenagem a 80 km/h com atenção total versus com uma notificação de celular na tela — e gere sua frase de impacto para compartilhar."]
+      };
+      showOverlay(`
+        <div class="cover-card" style="padding:22px;">
+          <h2 style="color:#f59e0b; margin-bottom:10px;">${briefs[p][0]}</h2>
+          <p style="color:#cbd5e1; font-size:14px; line-height:1.55; margin-bottom:18px;">${briefs[p][1]}</p>
+          <button class="btn-primary" onclick="startPhase(${p})">Começar Fase ${p}</button>
+        </div>
+      `);
+    }
+
+    function initPhase(p) {
+      state.keys = {};
+      phonePopup.classList.add('hidden');
+
+      if (p === 1) {
+        hudHint.textContent = "Aguarde a frenagem do carro à frente e aperte ESPAÇO ou clique na pista!";
+        state.sim = {
+          timer: 0,
+          triggerAt: 1.8 + Math.random() * 1.6,
+          braking: false,
+          reactionMs: 0,
+          carGap: 170,
+          round: 1
+        };
+        hideOverlay();
+      } else if (p === 2) {
+        hudHint.textContent = "Use ⬅️ ➡️ para desviar e ignore notificações (I) ou ative Modo Direção (R).";
+        state.sim = {
+          playerLane: 1,
+          laneCooldown: 0,
+          elapsed: 0,
+          duration: 18,
+          blindSeconds: 0,
+          reading: false,
+          dndActive: false,
+          nextPopup: 2.0,
+          obstacles: [],
+          spawnTimer: 1.0
+        };
+        hideOverlay();
+      } else if (p === 3) {
+        hudHint.textContent = "Use ⬅️ para ultrapassar SOMENTE quando a faixa estiver tracejada e sem carro vindo!";
+        state.sim = {
+          playerLane: 1, // 1 = direita (mão), 0 = esquerda (contramão)
+          truckY: 220,
+          progress: 0,
+          dashed: false,
+          zoneTimer: 0,
+          oncomingY: -220,
+          overtaken: false
+        };
+        hideOverlay();
+      } else if (p === 4) {
+        hudHint.textContent = "Siga os 3 passos na tela: ⬅️/➡️ escapa do encaixotamento, ⬇️ recua na chuva e ➡️ entra no descanso.";
+        state.sim = {
+          step: 1, // 1 = Rota de fuga, 2 = Regra 6s na chuva, 3 = Fadiga/Recuo
+          playerLane: 1,
+          playerY: 390,
+          stepTimer: 0,
+          rain: Array.from({ length: 65 }, () => ({ x: Math.random() * 900, y: Math.random() * 506, s: 420 + Math.random() * 200 })),
+          restY: -120
+        };
+        hideOverlay();
+      } else if (p === 5) {
+        hudHint.textContent = "Toque na tela ou aperte ESPAÇO quando seu carro passar pela placa!";
+        state.sim = {
+          mode: 'sun', // 'sun' (3s) -> 'rain' (6s)
+          phaseState: 'approaching', // approaching -> counting -> feedback
+          signY: 140,
+          leadCarY: 145,
+          playerY: 410,
+          timer: 0,
+          resultText: ''
+        };
+        hideOverlay();
+      } else if (p === 6) {
+        hudHint.textContent = "Ajuste os controles deslizantes para simular o impacto real da pressa.";
+        renderCalculatorPhase();
+      } else if (p === 7) {
+        hudHint.textContent = "Rodada 1: Foco total. Rodada 2: Distração com celular a 80 km/h.";
+        state.sim = {
+          round: 1, // 1 = foco, 2 = celular
+          waitTimer: 0,
+          triggerTime: 2.0 + Math.random() * 1.8,
+          brakeLit: false,
+          fakeNotifShown: false,
+          r1Sec: 0,
+          r1Meters: 0,
+          r2Sec: 0,
+          r2Meters: 0
+        };
+        hideOverlay();
+      }
+    }
+
+    function handlePhoneChoice(choice) {
+      const s = state.sim;
+      if (choice === 'ignore') {
+        s.reading = false;
+        phonePopup.classList.add('hidden');
+        s.nextPopup = s.elapsed + 3.2;
+      } else if (choice === 'read') {
+        s.reading = true;
+      } else if (choice === 'dnd') {
+        s.reading = false;
+        s.dndActive = true;
+        phonePopup.classList.add('hidden');
+      }
+    }
+
+    function triggerPrimaryAction() {
+      if (!state.running) return;
+      const p = state.currentPhase;
+      const s = state.sim;
+
+      if (p === 1) {
+        if (!s.braking) {
+          failPhase(1, "Frenagem Antecipada!", "Você freou antes de o perigo surgir. Mantenha atenção contínua e reaja assim que as luzes de freio acenderem.");
+          return;
+        }
+        const sec = (s.reactionMs / 1000).toFixed(2);
+        const meters = Math.round((s.reactionMs / 1000) * 22.22);
+        if (s.reactionMs <= 950) {
+          completePhase(1, `Reflexo Rápido: ${sec}s (${meters} m)!`, "A ausência de reação lidera os sinistros nas rodovias federais, especialmente em retas de dia onde o motorista relaxa. Você reagiu dentro da janela segura!", 2);
+        } else {
+          failPhase(1, `Reação Tardia: ${sec}s (${meters} m)`, "A 80 km/h, cada décimo de segundo consome metros preciosos de frenagem. Tente reagir em menos de 0,95 segundo.");
+        }
+      } else if (p === 5) {
+        if (s.phaseState !== 'counting') return;
+        const target = s.mode === 'sun' ? 3.0 : 6.0;
+        const diff = s.timer - target;
+        if (s.timer >= target - 0.45) {
+          if (s.mode === 'sun') {
+            s.mode = 'rain';
+            s.phaseState = 'approaching';
+            s.signY = 140;
+            s.leadCarY = 145;
+            s.timer = 0;
+            s.resultText = `Ótimo (${s.timer.toFixed(1)}s)! Agora na CHUVA: o alvo dobra para 6,0s.`;
+          } else {
+            completePhase(5, `Distância Dominada (${s.timer.toFixed(1)}s na chuva)!`, "A Regra dos 3 Segundos no tempo seco — dobrada para 6 segundos na chuva ou à noite — garante espaço real para parar sem colisão traseira.", 6);
+          }
+        } else {
+          failPhase(5, `Muito Perto: apenas ${s.timer.toFixed(1)}s!`, `No modo ${s.mode === 'sun' ? 'Sol (mínimo 3s)' : 'Chuva (mínimo 6s)'}, você chegou à placa antes do tempo seguro. Colar no carro da frente é a receita da colisão traseira.`);
+        }
+      } else if (p === 7) {
+        if (!s.brakeLit) {
+          failPhase(7, "Aguarde as Luzes de Freio!", "Espere o carro da frente acender as luzes vermelhas de freio antes de clicar.");
+          return;
+        }
+        const meters = Math.round(s.reactionSec * 22.22);
+        if (s.round === 1) {
+          s.r1Sec = Number(s.reactionSec.toFixed(2));
+          s.r1Meters = meters;
+          s.round = 2;
+          s.waitTimer = 0;
+          s.triggerTime = 2.6 + Math.random() * 1.4;
+          s.brakeLit = false;
+          s.fakeNotifShown = false;
+        } else {
+          s.r2Sec = Number(s.reactionSec.toFixed(2));
+          s.r2Meters = Math.max(meters, s.r1Meters + 18);
+          const sharePhrase = `Minha reação: ${s.r1Sec.toFixed(1).replace('.', ',')} s = ${s.r1Meters} metros. Com o celular: ${s.r2Sec.toFixed(1).replace('.', ',')} s = ${s.r2Meters} metros. #TransitoSeguro`;
+          state.completed.add(7);
+          updateRank();
+          showOverlay(`
+            <div class="cover-card" style="padding:22px;">
+              <h2 style="color:#f59e0b; margin-bottom:10px;">⭐ Resultado do Teste "Freia!" a 80 km/h</h2>
+              <div class="calc-metrics" style="margin:14px 0;">
+                <div class="metric-card">
+                  <span>FOCO TOTAL (Rodada 1)</span>
+                  <strong style="color:#10b981;">${s.r1Sec.toFixed(1).replace('.', ',')} s = ${s.r1Meters} m</strong>
+                </div>
+                <div class="metric-card">
+                  <span>COM CELULAR (Rodada 2)</span>
+                  <strong style="color:#ef4444;">${s.r2Sec.toFixed(1).replace('.', ',')} s = ${s.r2Meters} m</strong>
+                </div>
+              </div>
+              <p style="font-size:13px; color:#cbd5e1; margin-bottom:10px;">Frase pronta para compartilhar e conscientizar:</p>
+              <div style="background:#0f172a; border:1px solid #22d3ee; padding:10px; border-radius:8px; font-size:13px; color:#22d3ee; margin-bottom:14px;" id="shareQuote">${sharePhrase}</div>
+              <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+                <button class="btn-primary" onclick="copySharePhrase()">📋 Copiar Frase</button>
+                <button class="btn-secondary" onclick="showFinalCertificate()">🏆 Concluir Série</button>
+              </div>
+            </div>
+          `);
+        }
+      }
+    }
+
+    function copySharePhrase() {
+      const txt = document.getElementById('shareQuote').textContent;
+      navigator.clipboard?.writeText(txt);
+      alert("Frase copiada para a área de transferência!");
+    }
+
+    function renderCalculatorPhase() {
+      showOverlay(`
+        <div class="calc-box">
+          <h2 style="color:#f59e0b; margin-bottom:6px;">⏱️ Calculadora: "Vale a Pressa?"</h2>
+          <p style="font-size:13px; color:#94a3b8;">Compare o tempo ganho acelerando acima da velocidade segura com o aumento real do risco fatal (dados OPAS/OMS).</p>
+
+          <div class="slider-group">
+            <label><span>Distância do trajeto:</span> <span id="distVal" style="color:#22d3ee;">20 km</span></label>
+            <input type="range" id="distSlider" min="5" max="200" step="5" value="20" oninput="recalcHaste()" />
+          </div>
+
+          <div class="slider-group">
+            <label><span>Velocidade pretendida:</span> <span id="speedVal" style="color:#f59e0b;">60 km/h (Via de 50 km/h)</span></label>
+            <input type="range" id="speedSlider" min="55" max="140" step="5" value="60" oninput="recalcHaste()" />
+          </div>
+
+          <div class="calc-result" id="calcSummary"></div>
+
+          <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+            <button class="btn-primary" onclick="completePhase(6, 'Cálculo Concluído!', 'A pressa promete muito e entrega apenas poucos minutos, enquanto +1% na velocidade média eleva em cerca de +4% o risco de sinistro fatal. Sair 15 minutos antes é o jeito mais barato de eliminar a pressa.', 7)">Avançar para Fase 7 ➔</button>
+          </div>
+        </div>
+      `);
+      recalcHaste();
+    }
+
+    function recalcHaste() {
+      const dist = Number(document.getElementById('distSlider').value);
+      const speed = Number(document.getElementById('speedSlider').value);
+      const safeSpeed = dist <= 30 ? 50 : 90;
+      const effectiveSpeed = Math.max(speed, safeSpeed + 5);
+
+      document.getElementById('distVal').textContent = `${dist} km`;
+      document.getElementById('speedVal').textContent = `${effectiveSpeed} km/h (Referência segura: ${safeSpeed} km/h)`;
+
+      const safeMin = (dist / safeSpeed) * 60;
+      const fastMin = (dist / effectiveSpeed) * 60;
+      const savedMin = Math.max(1, Math.round(safeMin - fastMin));
+      const pctIncrease = ((effectiveSpeed - safeSpeed) / safeSpeed) * 100;
+      const fatalRiskIncrease = Math.round(pctIncrease * 4);
+
+      document.getElementById('calcSummary').innerHTML = `
+        <div class="calc-metrics">
+          <div class="metric-card">
+            <span>TEMPO "GANHO" IDEAL</span>
+            <strong style="color:#22d3ee;">${savedMin} min</strong>
+          </div>
+          <div class="metric-card">
+            <span>RISCO DE SINISTRO FATAL</span>
+            <strong style="color:#ef4444;">+${fatalRiskIncrease}%</strong>
+          </div>
+        </div>
+        <p style="font-size:13px; color:#f1f5f9; line-height:1.45;">
+          Você ganha cerca de <strong>${savedMin} min</strong> (sem contar semáforos e trânsito), mas seu risco de acidente fatal sobe aproximadamente <strong>${fatalRiskIncrease}%</strong>. A 65 km/h em vez de 50 km/h, o risco de morte de um pedestre atropelado é <strong>4,5x maior</strong>.
+        </p>
+      `;
+    }
+
+    function showFinalCertificate() {
+      showOverlay(`
+        <div class="cover-card" style="padding:24px;">
+          <div class="brand-badge" style="display:inline-block; margin-bottom:10px;"></> ROTA VIVA</div>
+          <h2 style="color:#f59e0b; margin-bottom:8px;">🏆 Patente Alcançada: ${RANKS[Math.min(state.completed.size, 6)]}</h2>
+          <p style="color:#cbd5e1; font-size:14px; line-height:1.6; margin-bottom:16px;">
+            <strong>Dirigir bem não é chegar rápido. É chegar.</strong><br/>
+            Você praticou tempo de reação, o impacto dos 44 metros às cegas a 80 km/h, ultrapassagem segura em pista simples, regra dos 6 segundos na chuva e controle da pressa.
+          </p>
+          <button class="btn-primary" onclick="startPhase(1)">Jogar Novamente desde a Fase 1</button>
+        </div>
+      `);
+    }
+
+    // Helpers de desenho Canvas
+    function drawRoad(lanes = 3, isRain = false, singleTwoWay = false, dashedCenter = true) {
+      ctx.fillStyle = isRain ? '#0f172a' : '#1e293b';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Acostamentos
+      ctx.fillStyle = isRain ? '#064e3b' : '#14532d';
+      ctx.fillRect(0, 0, 170, canvas.height);
+      ctx.fillRect(730, 0, 170, canvas.height);
+
+      // Asfalto
+      ctx.fillStyle = isRain ? '#1e2430' : '#27303f';
+      ctx.fillRect(170, 0, 560, canvas.height);
+
+      // Linhas laterais brancas
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(178, 0, 6, canvas.height);
+      ctx.fillRect(716, 0, 6, canvas.height);
+
+      if (singleTwoWay) {
+        // Pista simples (mão dupla)
+        const cx = 450;
+        if (!dashedCenter) {
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(cx - 7, 0, 5, canvas.height);
+          ctx.fillRect(cx + 2, 0, 5, canvas.height);
+        } else {
+          ctx.fillStyle = '#f59e0b';
+          for (let y = (state.roadOffset % 70) - 70; y < canvas.height; y += 70) {
+            ctx.fillRect(cx - 3, y, 6, 38);
+          }
+        }
+      } else {
+        // Faixas múltiplas
+        const laneW = 560 / lanes;
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.7)';
+        for (let i = 1; i < lanes; i++) {
+          const lx = 170 + laneW * i;
+          for (let y = (state.roadOffset % 70) - 70; y < canvas.height; y += 70) {
+            ctx.fillRect(lx - 2, y, 4, 36);
+          }
+        }
+      }
+    }
+
+    function drawCar(x, y, color = '#22d3ee', brakeOn = false, isTruck = false) {
+      const w = isTruck ? 58 : 46;
+      const h = isTruck ? 125 : 82;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.38)';
+      ctx.fillRect(x - w / 2 + 5, y - h / 2 + 6, w, h);
+
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(x - w / 2, y - h / 2, w, h, 9);
+      ctx.fill();
+
+      // Para-brisa
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(x - w / 2 + 6, y - h / 2 + 16, w - 12, isTruck ? 22 : 18);
+
+      // Luzes de freio
+      ctx.fillStyle = brakeOn ? '#ff1e1e' : '#7f1d1d';
+      ctx.fillRect(x - w / 2 + 5, y + h / 2 - 7, 11, 6);
+      ctx.fillRect(x + w / 2 - 16, y + h / 2 - 7, 11, 6);
+
+      if (brakeOn) {
+        ctx.shadowColor = '#ef4444';
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = '#fca5a5';
+        ctx.fillRect(x - w / 2 + 4, y + h / 2 - 8, w - 8, 7);
+      }
+      ctx.restore();
+    }
+
+    function updateAndDraw(dt) {
+      const p = state.currentPhase;
+      const s = state.sim;
+      state.roadOffset += 340 * dt;
+
+      if (p === 1) {
+        drawRoad(3, false, false);
+        s.timer += dt;
+        if (s.timer >= s.triggerAt && !s.braking) {
+          s.braking = true;
+        }
+        if (s.braking) {
+          s.reactionMs += dt * 1000;
+          s.carGap = Math.max(88, s.carGap - 115 * dt);
+          if (s.carGap <= 90) {
+            failPhase(1, "Colisão Traseira na Reta!", "Você demorou demais para reagir. Aperte ESPAÇO ou clique assim que as luzes vermelhas acenderem.");
+            return;
+          }
+        }
+        const leadY = 400 - s.carGap;
+        drawCar(450, leadY, '#f59e0b', s.braking, false);
+        drawCar(450, 400, '#22d3ee', false, false);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText(s.braking ? '🚨 FREIO ACIONADO! APERTE ESPAÇO OU CLIQUE!' : '☀️ Reta ensolarada... mantenha o foco no carro da frente.', 210, 38);
+      }
+
+      else if (p === 2) {
+        drawRoad(3, false, false);
+        const laneCenters = [263, 450, 637];
+        s.elapsed += dt;
+        s.laneCooldown = Math.max(0, s.laneCooldown - dt);
+
+        if (s.laneCooldown === 0) {
+          if (state.keys['ArrowLeft'] && s.playerLane > 0) {
+            s.playerLane--;
+            s.laneCooldown = 0.22;
+          } else if (state.keys['ArrowRight'] && s.playerLane < 2) {
+            s.playerLane++;
+            s.laneCooldown = 0.22;
+          }
+        }
+
+        if (!s.dndActive && s.elapsed >= s.nextPopup && phonePopup.classList.contains('hidden')) {
+          phonePopup.classList.remove('hidden');
+          s.nextPopup = s.elapsed + 6.5;
+        }
+
+        if (s.reading) {
+          s.blindSeconds += dt;
+          const blindMeters = Math.round(s.blindSeconds * 22.22);
+          document.getElementById('blindCounter').textContent = `${blindMeters} m às cegas (${s.blindSeconds.toFixed(1)}s)`;
+          if (blindMeters >= 44) {
+            failPhase(2, "44 Metros às Cegas a 80 km/h!", "Em 2 segundos olhando a mensagem no celular, seu carro percorreu 44 metros sem visão da pista e colidiu.");
+            return;
+          }
+        }
+
+        s.spawnTimer -= dt;
+        if (s.spawnTimer <= 0) {
+          s.obstacles.push({ lane: Math.floor(Math.random() * 3), y: -90 });
+          s.spawnTimer = 1.35;
+        }
+
+        for (let i = s.obstacles.length - 1; i >= 0; i--) {
+          const ob = s.obstacles[i];
+          ob.y += 260 * dt;
+          drawCar(laneCenters[ob.lane], ob.y, '#94a3b8', false, false);
+          if (ob.lane === s.playerLane && Math.abs(ob.y - 405) < 72) {
+            failPhase(2, "Colisão por Distração!", "A atenção dividida reduziu seu tempo de resposta. Use o Modo Direção e mantenha os olhos na pista.");
+            return;
+          }
+          if (ob.y > 560) s.obstacles.splice(i, 1);
+        }
+
+        drawCar(laneCenters[s.playerLane], 405, '#22d3ee', false, false);
+
+        // Cortina escura se estiver lendo mensagem
+        if (s.reading) {
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.86)';
+          ctx.fillRect(170, 0, 560, canvas.height);
+          ctx.fillStyle = '#ef4444';
+          ctx.font = 'bold 22px sans-serif';
+          ctx.fillText(`⚠️ OLHOS NA TELA: ${Math.round(s.blindSeconds * 22.22)}m / 44m ÀS CEGAS`, 220, 240);
+        }
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 15px sans-serif';
+        ctx.fillText(`Tempo de viagem segura: ${Math.min(18, Math.floor(s.elapsed))}s / 18s`, 200, 34);
+
+        if (s.elapsed >= s.duration) {
+          completePhase(2, "Viagem Concluída Sem Olhar o Celular!", "A 80 km/h, 2 segundos na tela significam 44 metros às cegas. Deixar o celular no Modo Direção elimina esse risco.", 3);
+        }
+      }
+
+      else if (p === 3) {
+        s.zoneTimer += dt;
+        s.dashed = Math.floor(s.zoneTimer / 4) % 2 === 1;
+        drawRoad(2, false, true, s.dashed);
+
+        if (state.keys['ArrowLeft']) s.playerLane = 0;
+        if (state.keys['ArrowRight']) s.playerLane = 1;
+
+        s.oncomingY += 390 * dt;
+        if (s.oncomingY > 620) s.oncomingY = -360;
+
+        const playerX = s.playerLane === 0 ? 315 : 585;
+        const playerY = 385;
+
+        if (s.playerLane === 0) {
+          if (!s.dashed) {
+            failPhase(3, "Ultrapassagem em Faixa Contínua!", "Ultrapassar onde não há visibilidade causa colisões frontais — o tipo de sinistro que mais mata nas rodovias federais.");
+            return;
+          }
+          s.progress += dt * 42;
+        } else {
+          s.progress = Math.max(0, s.progress - dt * 15);
+        }
+
+        // Caminhão lento na faixa direita
+        drawCar(585, 250 + s.progress * 2.2, '#f59e0b', false, true);
+        // Carro sentido contrário na faixa esquerda
+        drawCar(315, s.oncomingY, '#ef4444', false, false);
+        // Jogador
+        drawCar(playerX, playerY, '#22d3ee', false, false);
+
+        if (s.playerLane === 0 && Math.abs(s.oncomingY - playerY) < 88) {
+          failPhase(3, "Colisão Frontal!", "Na pista simples, um acidente mata 2,3 vezes mais. Na dúvida, não ultrapasse.");
+          return;
+        }
+
+        ctx.fillStyle = s.dashed ? '#10b981' : '#f59e0b';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText(s.dashed ? '✅ FAIXA TRACEJADA: Verifique o fluxo oposto e ultrapasse (⬅️)!' : '⛔ FAIXA CONTÍNUA: Mantenha distância na direita (➡️)!', 195, 36);
+
+        if (s.progress >= 100 && s.playerLane === 1) {
+          completePhase(3, "Ultrapassagem Segura Concluída!", "Você aguardou a sinalização permitida, checou o fluxo contrário e retornou à faixa com segurança.", 4);
+        }
+      }
+
+      else if (p === 4) {
+        drawRoad(3, true, false);
+        // Chuva visual
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.lineWidth = 1.5;
+        s.rain.forEach(r => {
+          r.y += r.s * dt;
+          if (r.y > 506) { r.y = -10; r.x = Math.random() * 900; }
+          ctx.beginPath();
+          ctx.moveTo(r.x, r.y);
+          ctx.lineTo(r.x - 4, r.y + 12);
+          ctx.stroke();
+        });
+
+        const laneCenters = [263, 450, 637];
+
+        if (s.step === 1) {
+          // Etapa 1: Rota de fuga (dois caminhões fechando faixas 0 e 1 -> escape para faixa 2)
+          if (state.keys['ArrowLeft'] && s.playerLane > 0) s.playerLane--;
+          if (state.keys['ArrowRight'] && s.playerLane < 2) s.playerLane++;
+
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+          ctx.fillRect(545, 0, 180, 506);
+
+          drawCar(laneCenters[0], 340, '#f59e0b', false, true);
+          drawCar(laneCenters[1], 245, '#f59e0b', false, true);
+          drawCar(laneCenters[s.playerLane], 395, '#22d3ee', false, false);
+
+          ctx.fillStyle = '#22d3ee';
+          ctx.font = 'bold 16px sans-serif';
+          ctx.fillText('ETAPA 1/3 — ROTA DE FUGA: Saia do encaixotamento! Mude para a faixa livre à direita (➡️).', 182, 36);
+
+          if (s.playerLane === 2) {
+            s.stepTimer += dt;
+            if (s.stepTimer > 1.2) {
+              s.step = 2;
+              s.stepTimer = 0;
+            }
+          }
+        } else if (s.step === 2) {
+          // Etapa 2: Regra dos 6 segundos na chuva
+          if (state.keys['ArrowDown'] || state.keys['Space']) {
+            s.playerY = Math.min(445, s.playerY + 110 * dt);
+          } else {
+            s.playerY = Math.max(315, s.playerY - 35 * dt);
+          }
+
+          // Zona vermelha (colado) e zona verde (6s)
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
+          ctx.fillRect(545, 220, 180, 145);
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+          ctx.fillRect(545, 365, 180, 130);
+
+          drawCar(laneCenters[2], 165, '#f59e0b', true, false);
+          drawCar(laneCenters[2], s.playerY, '#22d3ee', s.playerY > 375, false);
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 16px sans-serif';
+          ctx.fillText('ETAPA 2/3 — CHUVA (REGRA 6s): Segure ESPAÇO ou ⬇️ para recuar até a zona verde!', 182, 36);
+
+          if (s.playerY >= 380) {
+            s.stepTimer += dt;
+            if (s.stepTimer > 1.5) {
+              s.step = 3;
+              s.stepTimer = 0;
+              s.restY = -80;
+            }
+          }
+        } else if (s.step === 3) {
+          // Etapa 3: Fadiga -> entrar no recuo verde de descanso à direita
+          s.restY += 160 * dt;
+          if (s.restY > 520) s.restY = -120;
+
+          ctx.fillStyle = '#10b981';
+          ctx.fillRect(730, s.restY, 130, 130);
+          ctx.fillStyle = '#064e3b';
+          ctx.font = 'bold 14px sans-serif';
+          ctx.fillText('☕ RECUO', 755, s.restY + 58);
+          ctx.fillText('DESCANSO', 748, s.restY + 78);
+
+          const inRest = state.keys['ArrowRight'] && Math.abs(s.restY + 65 - 395) < 85;
+          drawCar(inRest ? 775 : laneCenters[2], 395, '#22d3ee', false, false);
+
+          ctx.fillStyle = '#f59e0b';
+          ctx.font = 'bold 16px sans-serif';
+          ctx.fillText('ETAPA 3/3 — FADIGA: Ao alinhar com o recuo verde à direita, aperte ➡️ para parar!', 182, 36);
+
+          if (inRest) {
+            completePhase(4, "Protocolo Completo na Chuva!", "Você manteve rota de fuga livre, dobrou a distância de segurança para 6 segundos na pista molhada e respeitou a pausa contra fadiga.", 5);
+          }
+        }
+      }
+
+      else if (p === 5) {
+        const isRain = s.mode === 'rain';
+        drawRoad(2, isRain, false);
+
+        if (s.phaseState === 'approaching') {
+          s.signY += 180 * dt;
+          s.leadCarY += 180 * dt;
+          if (s.leadCarY >= 230) {
+            s.phaseState = 'counting';
+            s.timer = 0;
+          }
+        } else if (s.phaseState === 'counting') {
+          s.timer += dt;
+        }
+
+        // Placa na margem direita
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(745, 225, 76, 36);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillText(isRain ? 'KM 88' : 'KM 42', 761, 248);
+
+        drawCar(450, s.phaseState === 'approaching' ? s.leadCarY : 130, '#f59e0b', false, false);
+        drawCar(450, 415, '#22d3ee', false, false);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 16px sans-serif';
+        if (s.phaseState === 'approaching') {
+          ctx.fillText('Observe o carro da frente passar pela placa amarela...', 220, 38);
+        } else {
+          ctx.fillText(`⏱️ Conte mentalmente (${isRain ? '6 segundos na CHUVA' : '3 segundos no SOL'}) e aperte ESPAÇO!`, 190, 38);
+        }
+        if (s.resultText) {
+          ctx.fillStyle = '#10b981';
+          ctx.font = 'bold 14px sans-serif';
+          ctx.fillText(s.resultText, 220, 66);
+        }
+      }
+
+      else if (p === 7) {
+        drawRoad(3, false, false);
+        s.waitTimer += dt;
+
+        if (s.round === 2 && !s.fakeNotifShown && s.waitTimer >= s.triggerTime - 0.85) {
+          s.fakeNotifShown = true;
+        }
+
+        if (s.waitTimer >= s.triggerTime && !s.brakeLit) {
+          s.brakeLit = true;
+          s.reactionSec = 0;
+        }
+
+        if (s.brakeLit) {
+          s.reactionSec += dt;
+        }
+
+        drawCar(450, 185, '#f59e0b', s.brakeLit, false);
+        drawCar(450, 405, '#22d3ee', false, false);
+
+        // Notificação falsa no meio da tela na Rodada 2
+        if (s.round === 2 && s.fakeNotifShown) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.96)';
+          ctx.strokeStyle = '#22d3ee';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(245, 225, 410, 95, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#22d3ee';
+          ctx.font = 'bold 14px sans-serif';
+          ctx.fillText('💬 MENSAGEM RECEBIDA AGORA:', 268, 255);
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '15px sans-serif';
+          ctx.fillText('"Onde você está? Olha essa foto urgente!"', 268, 285);
+        }
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText(
+          s.round === 1
+            ? 'RODADA 1 (FOCO TOTAL): Clique ou aperte ESPAÇO assim que a luz vermelha acender!'
+            : 'RODADA 2 (COM CELULAR A 80 km/h): Reaja às luzes de freio!',
+          185,
+          36
+        );
+      }
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - state.lastTime) / 1000);
+      state.lastTime = now;
+      if (state.running) {
+        try {
+          updateAndDraw(dt);
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
